@@ -51,6 +51,25 @@ func (t *Tasks) Update(id int, newDescription string) bool {
 	return true
 }
 
+func (t *Tasks) Delete(id int) {
+	t.Tasks = slices.DeleteFunc(t.Tasks, func(t Task) bool {
+		return t.ID == id
+	})
+}
+
+func (t *Tasks) MarkInProgress(id int) bool {
+	i := slices.IndexFunc(t.Tasks, func(t Task) bool {
+		return t.ID == id
+	})
+
+	if i == -1 {
+		return false
+	}
+
+	t.Tasks[i].Status = "in-progress"
+	return true
+}
+
 func main() {
 	var tasks Tasks
 	file, err := os.Open(storageFileName)
@@ -91,6 +110,7 @@ func main() {
 		description := os.Args[2]
 		id := tasks.Add(description)
 		fmt.Printf("Task added successfully (ID: %d)\n", id)
+	
 	case "update":
 		if len(os.Args[2:]) < 2 {
 			fmt.Fprintln(os.Stderr, "Command `update` requires task ID (int) and a new description")
@@ -106,6 +126,37 @@ func main() {
 		newDescription := os.Args[3]
 
 		ok := tasks.Update(id, newDescription)
+		if !ok {
+			fmt.Fprintf(os.Stderr, "Couldn't update task with ID %d\n", id)
+		}
+	
+	case "delete":
+		if len(os.Args) < 3 {
+			fmt.Fprintln(os.Stderr, "Command `delete` requires task ID (int)")
+			os.Exit(1)
+		}
+
+		id, err := strconv.Atoi(os.Args[2])
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Couldn't parse ID (%v):\n%v\n", os.Args[2], err)
+			os.Exit(1)
+		}
+
+		tasks.Delete(id)
+	
+	case "mark-in-progress":
+		if len(os.Args) < 3 {
+			fmt.Fprintln(os.Stderr, "Command `delete` requires task ID (int)")
+			os.Exit(1)
+		}
+
+		id, err := strconv.Atoi(os.Args[2])
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Couldn't parse ID (%v):\n%v\n", os.Args[2], err)
+			os.Exit(1)
+		}
+
+		ok := tasks.MarkInProgress(id)
 		if !ok {
 			fmt.Fprintf(os.Stderr, "Couldn't update task with ID %d\n", id)
 		}
